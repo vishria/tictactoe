@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tic Tac Toe — Medium AI</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <h1>Tic Tac Toe</h1>
+
+      <div class="controls">
+        <div class="mode">
+          <label>
+            <input type="radio" name="mode" value="pvp" checked>
+            2 Players
+          </label>
+          <label>
+            <input type="radio" name="mode" value="ai">
+            Vs Computer (Medium)
+          </label>
+        </div>
+
+        <div class="who-first" title="Computer plays O by default">
+          <label>
+            <input type="checkbox" id="computerStarts"> Computer starts (plays O)
+          </label>
+        </div>
+      </div>
+    </header>
+
+    <main class="board-wrap">
+      <div id="board" class="board" aria-label="tic tac toe board"></div>
+    </main>
+
+    <footer class="footer">
+      <div class="info">Current: <span id="currentPlayerShow">X</span></div>
+      <div class="buttons">
+        <button id="newBtn" class="btn">New Game</button>
+        <button id="muteBtn" class="btn">Mute</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Overlay result screen -->
+  <div id="resultScreen" class="resultScreen" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="resultCard">
+      <h2 id="resultText"></h2>
+      <button id="playAgain" class="btn">New Game</button>
+    </div>
+  </div>
+
+  <!-- Sounds -->
+  <audio id="clickSound" src="https://assets.mixkit.co/sfx/preview/mixkit-select-click-1109.mp3"></audio>
+  <audio id="winSound" src="https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-complete-2578.mp3"></audio>
+  <audio id="drawSound" src="https://assets.mixkit.co/sfx/preview/mixkit-fast-small-sweep-transition-166.mp3"></audio>
+
+  <script src="script.js" defer></script>
+</body>
+</html>

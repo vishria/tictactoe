@@ -1,0 +1,267 @@
+// Tic Tac Toe with Medium AI (blocks + immediate wins + center/corners)
+// Author: generated for you
+document.addEventListener('DOMContentLoaded', () => {
+  // DOM
+  const boardEl = document.getElementById('board');
+  const resultScreen = document.getElementById('resultScreen');
+  const resultText = document.getElementById('resultText');
+  const playAgainBtn = document.getElementById('playAgain');
+  const newBtn = document.getElementById('newBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const currentPlayerShow = document.getElementById('currentPlayerShow');
+
+  const clickSound = document.getElementById('clickSound');
+  const winSound = document.getElementById('winSound');
+  const drawSound = document.getElementById('drawSound');
+
+  // Game state
+  let cells = Array(9).fill(null);
+  let currentPlayer = 'X';
+  let gameActive = true;
+
+  // Mode: 'pvp' or 'ai' (medium)
+  let mode = 'pvp';
+  // Computer plays 'O' by default. If computerStarts is checked and mode is ai, computer will move first.
+  let computerSymbol = 'O';
+  let humanSymbol = 'X';
+  const computerStartsCheckbox = document.getElementById('computerStarts');
+
+  const winPatterns = [
+    [0,1,2], [3,4,5], [6,7,8],
+    [0,3,6], [1,4,7], [2,5,8],
+    [0,4,8], [2,4,6]
+  ];
+
+  // Utility: play sound if not muted
+  let muted = false;
+  function playSound(el) {
+    if (muted) return;
+    try { el.currentTime = 0; el.play(); } catch(e) { /*ignore*/ }
+  }
+
+  // Initialize board UI
+  function init() {
+    boardEl.innerHTML = '';
+    cells.fill(null);
+    gameActive = true;
+    currentPlayer = 'X';
+    currentPlayerShow.innerText = currentPlayer;
+    resultScreen.classList.remove('show');
+    resultScreen.setAttribute('aria-hidden', 'true');
+
+    for (let i=0;i<9;i++) {
+      const cell = document.createElement('button');
+      cell.className = 'cell';
+      cell.setAttribute('data-index', i);
+      cell.setAttribute('aria-label', `cell ${i+1}`);
+      cell.addEventListener('click', () => handleClick(i));
+      boardEl.appendChild(cell);
+    }
+
+    // If mode is ai and computer starts is checked, let computer make first move after short delay
+    if (mode === 'ai' && computerStartsCheckbox.checked) {
+      // Computer will play O even if "computer starts" is checked. We flip symbols so computer = O but goes first.
+      // To make computer start while keeping human X, we set currentPlayer = computerSymbol and call aiMove.
+      currentPlayer = computerSymbol;
+      currentPlayerShow.innerText = currentPlayer;
+      setTimeout(() => {
+        if (gameActive && currentPlayer === computerSymbol) aiMove();
+      }, 360);
+    }
+  }
+
+  // Click handler
+  function handleClick(i) {
+    if (!gameActive || cells[i]) return;
+    // If mode is ai and it's computer's turn, ignore clicks
+    if (mode === 'ai' && currentPlayer === computerSymbol) return;
+
+    // Human move
+    makeMove(i, currentPlayer);
+    playSound(clickSound);
+
+    // After move, check results; if playing vs AI, schedule AI move
+    if (!gameActive) return;
+
+    if (mode === 'ai') {
+      // give small delay to make AI feel natural
+      setTimeout(() => {
+        if (gameActive && currentPlayer === computerSymbol) {
+          aiMove();
+        }
+      }, 420);
+    }
+  }
+
+  // Make a move (places symbol, updates UI, toggles player, checks win/draw)
+  function makeMove(i, symbol) {
+    cells[i] = symbol;
+    const cellEl = boardEl.children[i];
+    cellEl.innerText = symbol;
+    cellEl.classList.add(symbol.toLowerCase());
+    // check win
+    if (checkWinFor(symbol)) {
+      gameActive = false;
+      highlightWinningCells(symbol);
+      playSound(winSound);
+      showResult(`${symbol} Wins!`);
+      return;
+    }
+    // check draw
+    if (!cells.includes(null)) {
+      gameActive = false;
+      playSound(drawSound);
+      showResult("It's a Draw!");
+      return;
+    }
+    // switch player
+    currentPlayer = (symbol === 'X') ? 'O' : 'X';
+    currentPlayerShow.innerText = currentPlayer;
+  }
+
+  // Check whether 'symbol' has any winning pattern
+  function checkWinFor(symbol) {
+    return winPatterns.some(pattern => pattern.every(idx => cells[idx] === symbol));
+  }
+
+  // Highlight the winning cells with animation
+  function highlightWinningCells(symbol) {
+    winPatterns.forEach(pattern => {
+      if (pattern.every(idx => cells[idx] === symbol)) {
+        pattern.forEach(i => {
+          const el = boardEl.children[i];
+          el.classList.add('win');
+        });
+      }
+    });
+  }
+
+  // Show result overlay
+  function showResult(text) {
+    resultText.innerText = text;
+    resultScreen.classList.add('show');
+    resultScreen.setAttribute('aria-hidden', 'false');
+  }
+
+  // AI logic (Medium)
+  // Strategy order:
+  // 1) If AI can win in one move -> play it.
+  // 2) If opponent can win next -> block.
+  // 3) Take center if free.
+  // 4) Take random corner if available.
+  // 5) Random empty.
+  function aiMove() {
+    if (!gameActive) return;
+
+    const ai = computerSymbol;
+    const human = humanSymbol;
+
+    // 1) Try to win
+    let move = findWinningMove(ai);
+    if (move !== null) {
+      makeMove(move, ai);
+      playSound(clickSound);
+      return;
+    }
+
+    // 2) Try to block human
+    move = findWinningMove(human);
+    if (move !== null) {
+      makeMove(move, ai);
+      playSound(clickSound);
+      return;
+    }
+
+    // 3) Take center
+    if (cells[4] === null) {
+      makeMove(4, ai);
+      playSound(clickSound);
+      return;
+    }
+
+    // 4) Random corner
+    const corners = [0,2,6,8].filter(i => cells[i] === null);
+    if (corners.length) {
+      move = corners[Math.floor(Math.random()*corners.length)];
+      makeMove(move, ai);
+      playSound(clickSound);
+      return;
+    }
+
+    // 5) Random available
+    const empties = cells.map((v,i) => v===null ? i : null).filter(v=>v!==null);
+    if (empties.length) {
+      move = empties[Math.floor(Math.random()*empties.length)];
+      makeMove(move, ai);
+      playSound(clickSound);
+      return;
+    }
+  }
+
+  // Find a single move index that would make 'symbol' win immediately, or null
+  function findWinningMove(symbol) {
+    for (let pattern of winPatterns) {
+      const values = pattern.map(i => cells[i]);
+      const countSymbol = values.filter(v => v === symbol).length;
+      const countEmpty = values.filter(v => v === null).length;
+      if (countSymbol === 2 && countEmpty === 1) {
+        // return the empty index in that pattern
+        for (let idx of pattern) if (cells[idx] === null) return idx;
+      }
+    }
+    return null;
+  }
+
+  // Mode toggle handling
+  const modeRadios = document.querySelectorAll('input[name="mode"]');
+  modeRadios.forEach(r => r.addEventListener('change', (e) => {
+    mode = e.target.value;
+    // reset who starts checkbox visibility depending on mode
+    document.querySelector('.who-first').style.display = (mode === 'ai') ? 'block' : 'none';
+    // when switching modes, reset game
+    resetSymbolsForMode();
+    init();
+  }));
+
+  // Hide computer-starts option when not AI
+  document.querySelector('.who-first').style.display = 'none';
+
+  // Reset symbols depending on who is computer and checkbox
+  function resetSymbolsForMode() {
+    // We keep computer as O and human as X, but if computerStarts is checked,
+    // we allow computer to play first by setting currentPlayer later.
+    humanSymbol = 'X';
+    computerSymbol = 'O';
+  }
+
+  // New / Play again / Mute handlers
+  newBtn.addEventListener('click', () => {
+    init();
+  });
+  playAgainBtn.addEventListener('click', () => {
+    init();
+  });
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.innerText = muted ? 'Unmute' : 'Mute';
+  });
+
+  // Keyboard accessibility: allow space/enter to activate empty cells
+  boardEl.addEventListener('keydown', (e) => {
+    const active = document.activeElement;
+    if (!active || !active.classList.contains('cell')) return;
+    const idx = Number(active.getAttribute('data-index'));
+    if ((e.key === 'Enter' || e.key === ' ') && cells[idx] === null) {
+      handleClick(idx);
+    }
+  });
+
+  // Initially set listeners for computerStarts checkbox to reset game when toggled
+  computerStartsCheckbox.addEventListener('change', () => {
+    init();
+  });
+
+  // Start the first game
+  resetSymbolsForMode();
+  init();
+});
